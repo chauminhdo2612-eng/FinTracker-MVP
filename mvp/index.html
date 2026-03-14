@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Quản lý Danh mục Đầu tư - Phúc Anh</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8f9fa; }
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+        .card-title { font-weight: 500; font-size: 1.1rem; opacity: 0.9; }
+    </style>
+</head>
+<body>
+
+<nav id="mainNav" class="navbar navbar-expand-lg navbar-dark bg-dark mb-4" style="display: none;">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="#" onclick="showView('dashboard')">FinTracker MVP</a>
+        <div class="d-flex align-items-center">
+            <span class="text-light me-3">Xin chào, <strong id="navUsername"></strong>!</span>
+            <button onclick="showView('history')" class="btn btn-sm btn-outline-info me-2">Lịch sử HĐ</button>
+            <button onclick="logout()" class="btn btn-sm btn-danger">Đăng xuất</button>
+        </div>
+    </div>
+</nav>
+
+<div class="container mt-5">
+
+    <div id="login-view" class="view-section active">
+        <div class="d-flex align-items-center justify-content-center" style="height: 70vh;">
+            <div class="card shadow p-4" style="width: 400px;">
+                <h3 class="text-center mb-4">Đăng nhập</h3>
+                <div id="loginAlert"></div>
+                <form id="loginForm" onsubmit="login(event)">
+                    <div class="mb-3">
+                        <label>Tên đăng nhập</label>
+                        <input type="text" id="loginUser" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Mật khẩu</label>
+                        <input type="password" id="loginPass" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 mb-3">Đăng nhập</button>
+                    <p class="text-center">Chưa có tài khoản? <a href="#" onclick="showView('register')">Đăng ký ngay</a></p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="register-view" class="view-section">
+        <div class="d-flex align-items-center justify-content-center" style="height: 70vh;">
+            <div class="card shadow p-4" style="width: 400px;">
+                <h3 class="text-center mb-4">Tạo Tài Khoản</h3>
+                <div id="registerAlert"></div>
+                <form id="registerForm" onsubmit="register(event)">
+                    <div class="mb-3">
+                        <label>Tên đăng nhập</label>
+                        <input type="text" id="regUser" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Mật khẩu</label>
+                        <input type="password" id="regPass" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 mb-3">Đăng ký</button>
+                    <p class="text-center">Đã có tài khoản? <a href="#" onclick="showView('login')">Đăng nhập</a></p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="history-view" class="view-section">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Lịch sử Truy xuất & Giao dịch</h2>
+            <button onclick="showView('dashboard')" class="btn btn-secondary">Quay lại Trang chủ</button>
+        </div>
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead class="table-dark">
+                        <tr><th class="ps-4">Thời gian</th><th>Hành động ghi nhận</th></tr>
+                    </thead>
+                    <tbody id="historyTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard-view" class="view-section">
+        <h2 class="mb-4 text-dark">Bảng Điều Khiển Danh Mục Đầu Tư</h2>
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-white bg-primary mb-3 shadow-sm border-0">
+                    <div class="card-body">
+                        <h5 class="card-title">Tổng Tài Sản</h5>
+                        <h3 id="dashTotalValue">$0.00</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div id="dashProfitCard" class="card text-white bg-success mb-3 shadow-sm border-0">
+                    <div class="card-body">
+                        <h5 class="card-title">Tổng Lợi Nhuận</h5>
+                        <h3 id="dashTotalProfit">$0.00 (0.00%)</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-dark bg-warning mb-3 shadow-sm border-0">
+                    <div class="card-body">
+                        <h5 class="card-title">Tăng trưởng tốt nhất</h5>
+                        <p class="mb-0 fs-5" id="dashBestPerf">Chưa có</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-secondary mb-3 shadow-sm border-0">
+                    <div class="card-body">
+                        <h5 class="card-title">Giảm nhiều nhất</h5>
+                        <p class="mb-0 fs-5" id="dashWorstPerf">Chưa có</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card mb-4 shadow-sm border-0">
+                    <div class="card-header bg-white fw-bold">Thêm Giao Dịch Mới</div>
+                    <div class="card-body">
+                        <form onsubmit="addInvestment(event)">
+                            <div class="mb-3">
+                                <label class="form-label text-muted fw-semibold">Phân loại</label>
+                                <select id="invType" class="form-select">
+                                    <option value="Stock">Cổ phiếu</option>
+                                    <option value="Crypto">Tiền điện tử (Crypto)</option>
+                                    <option value="Gold">Vàng</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-muted fw-semibold">Mã (VD: BTC)</label>
+                                <input type="text" id="invSymbol" class="form-control" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-muted fw-semibold">Giá mua ($)</label>
+                                <input type="number" step="0.01" id="invPrice" class="form-control" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-muted fw-semibold">Số lượng</label>
+                                <input type="number" step="0.01" id="invQty" class="form-control" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label text-muted fw-semibold">Ngày giao dịch</label>
+                                <input type="date" id="invDate" class="form-control" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 fw-bold">Ghi nhận</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="card shadow-sm border-0">
+                    <div class="card-body"><canvas id="allocationChart"></canvas></div>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white fw-bold">Chi Tiết Danh Mục</div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-3">Loại</th><th>Mã</th><th>SL</th><th>Giá mua</th>
+                                        <th>Giá hiện tại</th><th>Lãi / Lỗ</th><th class="text-center">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="portfolioTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- DATABASE MÔ PHỎNG BẰNG LOCALSTORAGE ---
+    function getDB() {
+        let db = localStorage.getItem('finTrackerDB');
+        if (!db) {
+            db = { users: [], investments: [], history: [], currentUser: null };
+            localStorage.setItem('finTrackerDB', JSON.stringify(db));
+            return db;
+        }
+        return JSON.parse(db);
+    }
+    function saveDB(db) { localStorage.setItem('finTrackerDB', JSON.stringify(db)); }
+
+    let chartInstance = null;
+
+    // --- CÁC HÀM TIỆN ÍCH ---
+    function showAlert(elementId, msg, type) {
+        document.getElementById(elementId).innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+        setTimeout(() => document.getElementById(elementId).innerHTML = '', 3000);
+    }
+
+    function logAction(action) {
+        let db = getDB();
+        let now = new Date();
+        let timeString = now.toISOString().slice(0, 19).replace('T', ' ');
+        db.history.push({ user: db.currentUser, action: action, timestamp: timeString });
+        saveDB(db);
+    }
+
+    function getSimulatedPrice(buyPrice) {
+        let multiplier = Math.random() * (1.3 - 0.8) + 0.8;
+        return parseFloat((buyPrice * multiplier).toFixed(2));
+    }
+
+    // --- ĐIỀU HƯỚNG GIAO DIỆN ---
+    function showView(viewId) {
+        document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+        document.getElementById(viewId + '-view').classList.add('active');
+        
+        let db = getDB();
+        if (db.currentUser) {
+            document.getElementById('mainNav').style.display = 'flex';
+            document.getElementById('navUsername').innerText = db.currentUser;
+            if (viewId === 'dashboard') loadDashboard();
+            if (viewId === 'history') loadHistory();
+        } else {
+            document.getElementById('mainNav').style.display = 'none';
+        }
+    }
+
+    // --- TÍNH NĂNG AUTHENTICATION ---
+    function register(e) {
+        e.preventDefault();
+        let user = document.getElementById('regUser').value.trim();
+        let pass = document.getElementById('regPass').value;
+        let db = getDB();
+
+        if (db.users.find(u => u.username === user)) {
+            showAlert('registerAlert', 'Tên đăng nhập đã tồn tại!', 'danger');
+        } else {
+            db.users.push({ username: user, password: pass }); // Plaintext cho bản mô phỏng tĩnh
+            saveDB(db);
+            showAlert('loginAlert', 'Đăng ký thành công! Vui lòng đăng nhập.', 'success');
+            document.getElementById('registerForm').reset();
+            showView('login');
+        }
+    }
+
+    function login(e) {
+        e.preventDefault();
+        let user = document.getElementById('loginUser').value.trim();
+        let pass = document.getElementById('loginPass').value;
+        let db = getDB();
+
+        let validUser = db.users.find(u => u.username === user && u.password === pass);
+        if (validUser) {
+            db.currentUser = user;
+            saveDB(db);
+            logAction("Đăng nhập hệ thống");
+            document.getElementById('loginForm').reset();
+            showView('dashboard');
+        } else {
+            showAlert('loginAlert', 'Sai tên đăng nhập hoặc mật khẩu!', 'danger');
+        }
+    }
+
+    function logout() {
+        let db = getDB();
+        logAction("Đăng xuất");
+        db.currentUser = null;
+        saveDB(db);
+        showView('login');
+    }
+
+    // --- TÍNH NĂNG DASHBOARD ---
+    function loadDashboard() {
+        let db = getDB();
+        let userInvs = db.investments.filter(i => i.user === db.currentUser);
+        let tbody = document.getElementById('portfolioTableBody');
+        tbody.innerHTML = '';
+
+        let totalInvested = 0, totalCurrent = 0;
+        let best = null, worst = null;
+        let allocation = { 'Stock': 0, 'Crypto': 0, 'Gold': 0 };
+
+        if (userInvs.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Danh mục trống. Hãy thêm giao dịch đầu tiên!</td></tr>';
+        } else {
+            userInvs.forEach(inv => {
+                let invested = inv.buyPrice * inv.quantity;
+                let currentPrice = getSimulatedPrice(inv.buyPrice);
+                let currentVal = currentPrice * inv.quantity;
+                let profit = currentVal - invested;
+                let profitPct = (profit / invested) * 100;
+
+                totalInvested += invested;
+                totalCurrent += currentVal;
+                allocation[inv.type] += currentVal;
+
+                if (!best || profitPct > best.pct) best = { sym: inv.symbol, pct: profitPct };
+                if (!worst || profitPct < worst.pct) worst = { sym: inv.symbol, pct: profitPct };
+
+                let tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="ps-3"><span class="badge bg-info text-dark">${inv.type}</span></td>
+                    <td class="fw-bold">${inv.symbol}</td>
+                    <td>${inv.quantity}</td>
+                    <td>$${inv.buyPrice.toFixed(2)}</td>
+                    <td>$${currentPrice.toFixed(2)}</td>
+                    <td class="fw-bold ${profit >= 0 ? 'text-success' : 'text-danger'}">
+                        ${profit > 0 ? '+' : ''}$${profit.toFixed(2)} <br><small>(${profitPct > 0 ? '+' : ''}${profitPct.toFixed(2)}%)</small>
+                    </td>
+                    <td class="text-center"><button onclick="deleteInvestment(${inv.id})" class="btn btn-sm btn-outline-danger">Xóa</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        let totalProfit = totalCurrent - totalInvested;
+        let totalProfitPct = totalInvested > 0 ? (totalProfit / totalInvested) * 100 : 0;
+
+        document.getElementById('dashTotalValue').innerText = `$${totalCurrent.toFixed(2)}`;
+        document.getElementById('dashTotalProfit').innerText = `$${totalProfit.toFixed(2)} (${totalProfitPct.toFixed(2)}%)`;
+        document.getElementById('dashProfitCard').className = `card text-white mb-3 shadow-sm border-0 ${totalProfit >= 0 ? 'bg-success' : 'bg-danger'}`;
+        
+        document.getElementById('dashBestPerf').innerHTML = best ? `<strong>${best.sym}</strong><br>${best.pct.toFixed(2)}%` : 'Chưa có';
+        document.getElementById('dashWorstPerf').innerHTML = worst ? `<strong>${worst.sym}</strong><br>${worst.pct.toFixed(2)}%` : 'Chưa có';
+
+        updateChart(allocation);
+    }
+
+    function addInvestment(e) {
+        e.preventDefault();
+        let db = getDB();
+        let inv = {
+            id: Date.now(),
+            user: db.currentUser,
+            type: document.getElementById('invType').value,
+            symbol: document.getElementById('invSymbol').value.toUpperCase().trim(),
+            buyPrice: parseFloat(document.getElementById('invPrice').value),
+            quantity: parseFloat(document.getElementById('invQty').value),
+            date: document.getElementById('invDate').value
+        };
+        db.investments.push(inv);
+        saveDB(db);
+        logAction(`Thêm giao dịch: ${inv.quantity} ${inv.symbol} (${inv.type})`);
+        e.target.reset();
+        loadDashboard();
+    }
+
+    function deleteInvestment(id) {
+        let db = getDB();
+        db.investments = db.investments.filter(i => i.id !== id);
+        saveDB(db);
+        logAction(`Xóa giao dịch ID: ${id}`);
+        loadDashboard();
+    }
+
+    function updateChart(data) {
+        const ctx = document.getElementById('allocationChart').getContext('2d');
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Cổ phiếu', 'Crypto', 'Vàng'],
+                datasets: [{
+                    data: [data['Stock'], data['Crypto'], data['Gold']],
+                    backgroundColor: ['#0d6efd', '#20c997', '#ffc107'],
+                    borderWidth: 0
+                }]
+            },
+            options: { plugins: { title: { display: true, text: 'Phân bổ Tài sản', font: { size: 16 } } }, cutout: '70%' }
+        });
+    }
+
+    function loadHistory() {
+        let db = getDB();
+        let userHistory = db.history.filter(h => h.user === db.currentUser).reverse();
+        let tbody = document.getElementById('historyTableBody');
+        tbody.innerHTML = '';
+        if (userHistory.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="2" class="text-center py-4">Chưa có hoạt động nào.</td></tr>';
+        } else {
+            userHistory.forEach(log => {
+                tbody.innerHTML += `<tr><td class="ps-4 text-muted">${log.timestamp}</td><td class="fw-bold text-primary">${log.action}</td></tr>`;
+            });
+        }
+    }
+
+    // Khởi tạo app
+    let initialDB = getDB();
+    if (initialDB.currentUser) { showView('dashboard'); } else { showView('login'); }
+</script>
+</body>
+</html>
